@@ -12,7 +12,7 @@ INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
     "rest_framework", "corsheaders", "drf_spectacular", "rest_framework_simplejwt",
-    "apps.core", "apps.identity", "apps.organizations", "apps.research",
+    "apps.core", "apps.identity", "apps.organizations", "apps.research","apps.vendors",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

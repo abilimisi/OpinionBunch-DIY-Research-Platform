@@ -5,6 +5,7 @@ from apps.core.views import health_check
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from apps.identity.views import SignupView, MeView
 from apps.organizations.views import OrganizationCreateView, MyOrganizationsView, OrganizationMembersView, MemberRoleView, OrganizationInvitationsView, InvitationResendView, InvitationAcceptView
+from apps.vendors import urls as vendor_urls
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -24,4 +25,5 @@ urlpatterns = [
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="api-docs"),
 
     path("api/v1/", include("apps.research.urls")),
+    path("api/v1/", include(vendor_urls)),
 ]

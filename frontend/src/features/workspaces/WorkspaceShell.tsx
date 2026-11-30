@@ -18,6 +18,7 @@ import type { Membership } from '../../services/api';
 import './workspace-shell.css';
 import { ClientOverview } from './ClientOverview';
 import { ResearchRequests } from '../research/components/ResearchRequests';
+import { VendorWorkspace } from '../vendors/components/VendorWorkspace';
 
 interface WorkspaceShellProps {
   membership: Membership;
@@ -180,8 +181,14 @@ export function WorkspaceShell({
             )
         ) : isClient && activePage === 'Research Requests' ? (
             <ResearchRequests
-            organizationId={organization.id}
-            organizationName={organization.name}
+                organizationId={organization.id}
+                organizationName={organization.name}
+            />
+        ) : !isClient && activePage === 'Company Profile' ? (
+            <VendorWorkspace
+                organizationId={organization.id}
+                organizationName={organization.name}
+                role={membership.role}
             />
         ) : (
             <section className="workspace-placeholder">

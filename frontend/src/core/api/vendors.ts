@@ -3,6 +3,15 @@ import { request } from './http'
 export type VendorProfile = {
   id: string
   organization_id: string
+  // Company identity
+  legal_company_name: string
+  company_type: string
+  year_founded: number | null
+  employee_size: string
+  headquarters_address: string
+  registration_type: string
+  registration_number: string
+
   company_description: string
   website: string
   contact_name: string
@@ -76,19 +85,22 @@ export const vendorsApi = {
       true
     ),
 
-  submitVerification: (organizationId: string) =>
+  submitVerification: (
+    organizationId: string,
+    confirmInformationAccuracy: boolean
+  ) =>
     request<{
-        message: string
-        verification_status: 'pending'
-        submitted_at: string
+      message: string
+      verification_status: 'pending'
+      submitted_at: string
     }>(
-        `/organizations/${organizationId}/vendor-profile/submit-verification/`,
-        {
+      `/organizations/${organizationId}/vendor-profile/submit-verification/`,
+      {
         method: 'POST',
         body: JSON.stringify({
-            confirm_information_accuracy: true,
+          confirm_information_accuracy: confirmInformationAccuracy,
         }),
-        },
-        true
+      },
+      true
     ),
 }

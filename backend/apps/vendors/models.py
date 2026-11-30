@@ -11,6 +11,51 @@ class VendorProfile(models.Model):
         VERIFIED = "verified", "Verified"
         REJECTED = "rejected", "Rejected"
 
+    # -------------------------------------------------
+    # Company identity
+    # -------------------------------------------------
+
+    legal_company_name = models.CharField(
+        max_length=250,
+        blank=True,
+        help_text="Legal name of the registered company.",
+    )
+
+    company_type = models.CharField(
+        max_length=50,
+        blank=True,
+        help_text="Business entity type.",
+    )
+
+    year_founded = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text="Year the company was established.",
+    )
+
+    employee_size = models.CharField(
+        max_length=50,
+        blank=True,
+        help_text="Approximate company employee size.",
+    )
+
+    headquarters_address = models.TextField(
+        blank=True,
+        help_text="Primary headquarters or registered business address.",
+    )
+
+    registration_type = models.CharField(
+        max_length=50,
+        blank=True,
+        help_text="Registration identifier type, such as CIN, LLPIN, GSTIN, PAN, or Other.",
+    )
+
+    registration_number = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="Company registration or identification number.",
+    )
+
     # Connects to our existing Vendor organization.
     organization = models.OneToOneField(
         Organization,

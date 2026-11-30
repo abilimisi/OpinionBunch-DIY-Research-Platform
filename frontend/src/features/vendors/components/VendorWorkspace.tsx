@@ -111,6 +111,7 @@ export function VendorWorkspace({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [accuracyConfirmed, setAccuracyConfirmed] = useState(false)
 
   const loadProfile = async () => {
     setLoading(true)
@@ -131,6 +132,9 @@ export function VendorWorkspace({
 
   const completion = useMemo(() => {
     const checks = [
+      Boolean(profile.legal_company_name?.trim()),
+      Boolean(profile.company_type?.trim()),
+      Boolean(profile.headquarters_address?.trim()),
       Boolean(profile.company_description?.trim()),
       Boolean(profile.website?.trim()),
       Boolean(profile.contact_name?.trim()),
@@ -200,7 +204,7 @@ export function VendorWorkspace({
     setNotice('')
 
     try {
-      await vendorsApi.submitVerification(organizationId)
+      await vendorsApi.submitVerification(organizationId, accuracyConfirmed)
       await loadProfile()
       setNotice('Profile submitted for verification.')
     } catch (err) {
@@ -271,6 +275,148 @@ export function VendorWorkspace({
             <div style={{ width: `${completion}%` }} />
           </div>
         </article>
+      </div>
+
+      {/* Company Identity */}
+      <div className="vendor-section">
+        <div className="vendor-section-title">
+          <div className="vendor-section-icon">
+            <Building2 size={18} />
+          </div>
+          <div>
+            <h3>Company identity</h3>
+            <p>
+              Official business identity and registration details.
+            </p>
+          </div>
+        </div>
+
+        <div className="vendor-form-grid">
+          <label>
+            Company display name
+            <input
+              value={organizationName}
+              disabled
+              title="Managed through your organization settings"
+            />
+            <small>
+              This is your organization's display name.
+            </small>
+          </label>
+
+          <label>
+            Legal company name
+            <input
+              disabled={!canEdit}
+              value={profile.legal_company_name || ''}
+              onChange={e =>
+                updateField('legal_company_name', e.target.value)
+              }
+              placeholder="Registered legal company name"
+            />
+          </label>
+
+          <label>
+            Company type
+            <select
+              disabled={!canEdit}
+              value={profile.company_type || ''}
+              onChange={e =>
+                updateField('company_type', e.target.value)
+              }
+            >
+              <option value="">Select company type</option>
+              <option value="Private Limited">Private Limited</option>
+              <option value="Public Limited">Public Limited</option>
+              <option value="LLP">Limited Liability Partnership (LLP)</option>
+              <option value="Partnership">Partnership</option>
+              <option value="Proprietorship">Sole Proprietorship</option>
+              <option value="Non-Profit">Non-Profit / NGO</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+
+          <label>
+            Year founded
+            <input
+              type="number"
+              min="1800"
+              max={new Date().getFullYear()}
+              disabled={!canEdit}
+              value={profile.year_founded ?? ''}
+              onChange={e =>
+                updateField(
+                  'year_founded',
+                  e.target.value === '' ? null : Number(e.target.value)
+                )
+              }
+              placeholder="e.g. 2018"
+            />
+          </label>
+
+          <label>
+            Employee size
+            <select
+              disabled={!canEdit}
+              value={profile.employee_size || ''}
+              onChange={e =>
+                updateField('employee_size', e.target.value)
+              }
+            >
+              <option value="">Select employee size</option>
+              <option value="1-10">1–10 employees</option>
+              <option value="11-50">11–50 employees</option>
+              <option value="51-200">51–200 employees</option>
+              <option value="201-500">201–500 employees</option>
+              <option value="501-1000">501–1,000 employees</option>
+              <option value="1000+">1,000+ employees</option>
+            </select>
+          </label>
+
+          <label className="vendor-full">
+            Headquarters address
+            <textarea
+              rows={3}
+              disabled={!canEdit}
+              value={profile.headquarters_address || ''}
+              onChange={e =>
+                updateField('headquarters_address', e.target.value)
+              }
+              placeholder="Building, street, city, state, country, postal code"
+            />
+          </label>
+
+          <label>
+            Registration type
+            <select
+              disabled={!canEdit}
+              value={profile.registration_type || ''}
+              onChange={e =>
+                updateField('registration_type', e.target.value)
+              }
+            >
+              <option value="">Select registration type</option>
+              <option value="CIN">CIN</option>
+              <option value="LLPIN">LLPIN</option>
+              <option value="GSTIN">GSTIN</option>
+              <option value="PAN">PAN</option>
+              <option value="Udyam">Udyam Registration</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+
+          <label>
+            Registration number
+            <input
+              disabled={!canEdit}
+              value={profile.registration_number || ''}
+              onChange={e =>
+                updateField('registration_number', e.target.value)
+              }
+              placeholder="Registration / identification number"
+            />
+          </label>
+        </div>
       </div>
 
       <div className="vendor-section">
@@ -541,14 +687,33 @@ export function VendorWorkspace({
             )}
           </div>
 
+          <label className="vendor-accuracy-confirmation">
+            <input
+              type="checkbox"
+              checked={accuracyConfirmed}
+              onChange={e => setAccuracyConfirmed(e.target.checked)}
+              disabled={!canEdit || submitting}
+            />
+            <span>
+              I confirm that the information provided in this vendor profile
+              is accurate and complete.
+            </span>
+          </label>
+
           <div className="vendor-verification-actions">
             {canEdit && profile.verification_status !== 'pending' &&
               profile.verification_status !== 'verified' && (
                 <button
                   className="primary"
                   onClick={submitVerification}
-                  disabled={submitting || completion < 75}
-                  title={completion < 75 ? 'Complete your profile first' : ''}
+                  disabled={submitting || completion < 75 || !accuracyConfirmed}
+                  title={
+                    !accuracyConfirmed
+                      ? 'Confirm that your profile information is accurate'
+                      : completion < 75
+                        ? 'Complete your profile first'
+                        : ''
+                  }
                 >
                   {submitting ? 'Submitting…' : 'Submit for verification'}
                 </button>

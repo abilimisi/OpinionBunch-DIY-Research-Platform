@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import {
   ArrowLeft,
@@ -21,6 +20,7 @@ import { ResearchRequests } from '../research/components/ResearchRequests';
 import type { ResearchRequest } from '../../services/api';
 import { ResearchRequestDetail } from '../research/components/ResearchRequestDetail';
 import type { AIResearchBriefDetail } from '../research/components/ResearchRequestDetail';
+import { VendorWorkspace } from '../vendors/components/VendorWorkspace';
 
 interface WorkspaceShellProps {
   membership: Membership;
@@ -211,6 +211,16 @@ export function WorkspaceShell({
             setSelectedAIResearchBrief(brief);
           }}
         />
+            <ResearchRequests
+                organizationId={organization.id}
+                organizationName={organization.name}
+            />
+        ) : !isClient && activePage === 'Company Profile' ? (
+            <VendorWorkspace
+                organizationId={organization.id}
+                organizationName={organization.name}
+                role={membership.role}
+            />
         ) : (
           <section className="workspace-placeholder">
             <div className="workspace-placeholder-icon">

@@ -12,6 +12,15 @@ class VendorProfileSerializer(serializers.ModelSerializer):
             "id",
             "organization_id",
 
+            # Company identity
+            "legal_company_name",
+            "company_type",
+            "year_founded",
+            "employee_size",
+            "headquarters_address",
+            "registration_type",
+            "registration_number",
+
             # Company information
             "company_description",
             "website",
@@ -91,6 +100,21 @@ class VendorProfileSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 "Typical delivery days must be at least 1."
             )
+        return value
+
+    def validate_year_founded(self, value):
+        if value is None:
+            return value
+
+        from datetime import date
+
+        current_year = date.today().year
+
+        if value < 1800 or value > current_year:
+            raise serializers.ValidationError(
+                f"Year founded must be between 1800 and {current_year}."
+            )
+
         return value
 
 

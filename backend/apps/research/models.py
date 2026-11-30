@@ -36,6 +36,7 @@ class ResearchAssistantSession(models.Model):
     BRIEF_STATUS_CHOICES = [
         ("not_generated", "Not Generated"),
         ("generated", "Generated"),
+        ("draft", "Draft"),
         ("approved", "Approved"),
     ]
 

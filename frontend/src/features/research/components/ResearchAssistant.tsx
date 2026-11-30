@@ -9,9 +9,14 @@ import type {
   SavedResearchSession,
 } from '../types/assistant'
 import './ResearchAssistant.css'
+import type { AIResearchBriefDetail } from './ResearchRequestDetail';
 
 type ResearchAssistantProps = {
-  organizationId: string
+  organizationId: string;
+  onApproved?: (brief: AIResearchBriefDetail) => void;
+  onSaved?: () => void | Promise<void>;
+  autoStart?: boolean;
+  selectedSessionId?: string | null;
 }
 
 type RequirementItemProps = {
@@ -32,7 +37,14 @@ function RequirementItem({ label, value }: RequirementItemProps) {
   )
 }
 
-export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
+export function ResearchAssistant({
+  organizationId,
+  onApproved,
+  onSaved,
+  autoStart = false,
+  selectedSessionId = null,
+}: ResearchAssistantProps) {
+  
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [messages, setMessages] = useState<AssistantMessage[]>([])
   const [input, setInput] = useState('')
@@ -46,8 +58,8 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
   const [editableBrief, setEditableBrief] = useState<GeneratedResearchBrief | null>(null)
   const [saveMessage, setSaveMessage] = useState('')
   const [briefStatus, setBriefStatus] = useState<
-    'not_generated' | 'generated' | 'approved'
-  >('not_generated')
+    'not_generated' | 'generated' | 'draft' | 'approved'
+  >('not_generated');
 
   const [briefApprovedAt, setBriefApprovedAt] = useState<string | null>(null)
   const [savedSessions, setSavedSessions] = useState<SavedResearchSession[]>([]);
@@ -84,6 +96,11 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
       setBusy(false)
     }
   }
+  useEffect(() => {
+    if (autoStart && !selectedSessionId) {
+      startAssistant()
+    }
+  }, [autoStart, selectedSessionId])
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -165,18 +182,6 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
             }
           : previous
       )
-      setSavedSessions(previous =>
-        previous.map(session =>
-          session.session_id === sessionId
-            ? {
-                ...session,
-                title: response.generated_brief.title,
-                brief_status: response.brief_status,
-                updated_at: new Date().toISOString(),
-              }
-            : session
-        )
-      )
 
       setMissingFields(response.missing_fields)
       setClarificationQuestions(response.clarification_questions)
@@ -208,7 +213,7 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
     try {
       await researchAssistantApi.saveBrief(sessionId, editableBrief)
 
-      setBriefStatus('generated')
+      setBriefStatus('draft');
 
       setGeneratedBrief(editableBrief)
 
@@ -229,7 +234,7 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
             ? {
                 ...session,
                 title: editableBrief.title,
-                brief_status: 'generated',
+                brief_status: 'draft',
                 updated_at: new Date().toISOString(),
               }
             : session
@@ -237,6 +242,7 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
       )
 
       setSaveMessage('Research brief draft saved successfully.')
+      await onSaved?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save research brief')
     } finally {
@@ -269,6 +275,30 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
       setBriefStatus(response.brief_status)
       setBriefApprovedAt(response.brief_approved_at)
       setSaveMessage('Research brief approved successfully.')
+      onApproved?.({
+        sessionId,
+        organizationId,
+        title: response.generated_brief.title,
+        generatedBrief: response.generated_brief,
+        extractedFields: {
+          ...(fields ?? {
+            title: null,
+            objective: null,
+            methodology: null,
+            target_audience: null,
+            geography: null,
+            sample_size: null,
+            incidence_rate: null,
+            loi_minutes: null,
+            timeline: null,
+            budget_range: null,
+            additional_requirements: null,
+          }),
+          title: response.generated_brief.title,
+        },
+        briefStatus: 'approved',
+        approvedAt: response.brief_approved_at,
+      })
 
       setSavedSessions(previous =>
         previous.map(session =>
@@ -281,7 +311,9 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
               }
             : session
         )
-      )
+      );
+      // Refresh the Research Library after approval
+      await onSaved?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not approve research brief')
     } finally {
@@ -339,6 +371,26 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
     try {
       const response = await researchAssistantApi.getSession(savedSession.session_id)
 
+      if (
+        response.brief_status === 'approved' &&
+        response.generated_brief
+      ) {
+        onApproved?.({
+          sessionId: response.session_id,
+          organizationId,
+          title: response.generated_brief.title,
+          generatedBrief: response.generated_brief,
+          extractedFields: {
+            ...(response.extracted_fields ?? {}),
+            title: response.generated_brief.title,
+          },
+          briefStatus: 'approved',
+          approvedAt: response.brief_approved_at,
+        });
+
+        return;
+      }
+
       setSessionId(response.session_id)
       setMessages(response.conversation)
       setFields(
@@ -377,6 +429,21 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
     }
   }
 
+  useEffect(() => {
+    if (!selectedSessionId || sessionsLoading) return;
+
+    // Already opened this session
+    if (sessionId === selectedSessionId) return;
+
+    const selectedSession = savedSessions.find(
+      session => session.session_id === selectedSessionId
+    );
+
+    if (selectedSession) {
+      handleOpenSavedSession(selectedSession);
+    }
+  }, [selectedSessionId, savedSessions, sessionsLoading, sessionId]);
+
   return (
     <section className="research-assistant">
       <div className="research-assistant-header">
@@ -391,7 +458,7 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
       </div>
 
 
-      <div className="saved-research-panel">
+      {/* <div className="saved-research-panel">
         <div className="saved-research-header">
           <div>
             <h3>Saved Research</h3>
@@ -463,7 +530,7 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
             ))}
           </div>
         )}
-      </div>
+      </div> */}
 
       {!sessionId ? (
       <>
@@ -651,14 +718,14 @@ export function ResearchAssistant({ organizationId }: ResearchAssistantProps) {
                       </small>
                     )}
                   </>
-                ) : briefStatus === 'generated' ? (
-                  <>
-                    <strong>Draft Research Brief</strong>
-                    <p>
-                      Review and edit the brief. Save your changes before approving it.
-                    </p>
-                  </>
-                ) : (
+             ) : briefStatus === 'generated' || briefStatus === 'draft' ? (
+                <>
+                  <strong>Draft Research Brief</strong>
+                  <p>
+                    Review and edit the brief. Save your changes before approving it.
+                  </p>
+                </>
+              ) : (
                   <>
                     <strong>Research Brief</strong>
                     <p>Review the generated research brief below.</p>

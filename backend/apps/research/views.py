@@ -298,7 +298,7 @@ class ResearchAssistantSaveBriefView(APIView):
             **validated_lists,
         }
 
-        session.brief_status = "generated"
+        session.brief_status = "draft"
         session.brief_approved_at = None
 
         session.save(update_fields=[
@@ -370,6 +370,7 @@ class ResearchAssistantListSessionsView(APIView):
             organization=membership.organization,
             user=request.user,
             status="active",
+            brief_status__in=["draft", "approved"],
         ).order_by("-updated_at")
 
         results = []

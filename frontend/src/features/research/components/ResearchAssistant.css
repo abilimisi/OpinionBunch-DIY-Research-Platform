@@ -527,41 +527,9 @@
    SAVED RESEARCH — OPINIONBUNCH WORKSPACE
 ========================================= */
 
-.saved-research-panel {
-  width: 100%;
-  margin: 24px 0;
-  padding: 24px;
-  background: #ffffff;
-  border: 1px solid #e5e9f0;
-  border-radius: 18px;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
-  box-sizing: border-box;
-}
-
 /* Header */
 
-.saved-research-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 22px;
-}
 
-.saved-research-header h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: #172033;
-  letter-spacing: -0.3px;
-}
-
-.saved-research-header p {
-  margin: 6px 0 0;
-  color: #778196;
-  font-size: 13px;
-  line-height: 1.5;
-}
 
 .saved-research-count {
   display: flex;

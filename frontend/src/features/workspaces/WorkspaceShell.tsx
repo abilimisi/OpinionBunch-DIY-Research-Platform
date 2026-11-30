@@ -18,6 +18,9 @@ import type { Membership } from '../../services/api';
 import './workspace-shell.css';
 import { ClientOverview } from './ClientOverview';
 import { ResearchRequests } from '../research/components/ResearchRequests';
+import type { ResearchRequest } from '../../services/api';
+import { ResearchRequestDetail } from '../research/components/ResearchRequestDetail';
+import type { AIResearchBriefDetail } from '../research/components/ResearchRequestDetail';
 
 interface WorkspaceShellProps {
   membership: Membership;
@@ -33,6 +36,11 @@ export function WorkspaceShell({
   const workspaceType = isClient ? 'Client' : 'Vendor';
 
   const [activePage, setActivePage] = useState('Overview');
+  const [selectedResearchRequest, setSelectedResearchRequest] =
+    useState<ResearchRequest | null>(null);
+
+  const [selectedAIResearchBrief, setSelectedAIResearchBrief] =
+    useState<AIResearchBriefDetail | null>(null);
 
   const clientNavigation = [
     { label: 'Overview', icon: LayoutDashboard },
@@ -130,65 +138,85 @@ export function WorkspaceShell({
         </header>
 
         <div className="workspace-page-content">
-        {activePage === 'Overview' ? (
-            isClient ? (
+        {isClient && selectedResearchRequest ? (
+          <ResearchRequestDetail
+            type="manual"
+            request={selectedResearchRequest}
+            onBack={() => setSelectedResearchRequest(null)}
+          />
+        ) : isClient && selectedAIResearchBrief ? (
+          <ResearchRequestDetail
+            type="ai"
+            brief={selectedAIResearchBrief}
+            onBack={() => setSelectedAIResearchBrief(null)}
+          />
+        ) : activePage === 'Overview' ? (
+          isClient ? (
             <ClientOverview
-                organizationName={organization.name}
-                onNavigate={setActivePage}
+              organizationName={organization.name}
+              onNavigate={setActivePage}
             />
-            ) : (
+          ) : (
             <>
-                <section className="workspace-welcome">
+              <section className="workspace-welcome">
                 <div className="workspace-welcome-icon">
-                    <Building2 size={24} />
+                  <Building2 size={24} />
                 </div>
 
                 <div>
-                    <span className="workspace-eyebrow">
+                  <span className="workspace-eyebrow">
                     VENDOR WORKSPACE
-                    </span>
+                  </span>
 
-                    <h2>Welcome to {organization.name}</h2>
+                  <h2>Welcome to {organization.name}</h2>
 
-                    <p>
+                  <p>
                     Your vendor workspace is ready. Manage your company profile,
                     audiences, capabilities and research operations from one place.
-                    </p>
+                  </p>
                 </div>
-                </section>
+              </section>
 
-                <div className="workspace-overview-grid">
+              <div className="workspace-overview-grid">
                 <article className="workspace-overview-card">
-                    <span>Workspace</span>
-                    <strong>Vendor</strong>
-                    <small>Organization type</small>
+                  <span>Workspace</span>
+                  <strong>Vendor</strong>
+                  <small>Organization type</small>
                 </article>
 
                 <article className="workspace-overview-card">
-                    <span>Organization</span>
-                    <strong>{organization.name}</strong>
-                    <small>Current workspace</small>
+                  <span>Organization</span>
+                  <strong>{organization.name}</strong>
+                  <small>Current workspace</small>
                 </article>
 
                 <article className="workspace-overview-card">
-                    <span>Your role</span>
-                    <strong>{membership.role}</strong>
-                    <small>Organization access</small>
+                  <span>Your role</span>
+                  <strong>{membership.role}</strong>
+                  <small>Organization access</small>
                 </article>
-                </div>
+              </div>
             </>
-            )
+          )
         ) : isClient && activePage === 'Research Requests' ? (
-            <ResearchRequests
-            organizationId={organization.id}
-            organizationName={organization.name}
-            />
+        <ResearchRequests
+          organizationId={organization.id}
+          organizationName={organization.name}
+          onOpenRequest={(request) => {
+            setSelectedAIResearchBrief(null);
+            setSelectedResearchRequest(request);
+          }}
+          onApprovedBrief={(brief) => {
+            setSelectedResearchRequest(null);
+            setSelectedAIResearchBrief(brief);
+          }}
+        />
         ) : (
-            <section className="workspace-placeholder">
+          <section className="workspace-placeholder">
             <div className="workspace-placeholder-icon">
-                {(() => {
+              {(() => {
                 const navigationItem = navigation.find(
-                    (item) => item.label === activePage
+                  (item) => item.label === activePage
                 );
 
                 if (!navigationItem) return null;
@@ -196,24 +224,24 @@ export function WorkspaceShell({
                 const Icon = navigationItem.icon;
 
                 return <Icon size={24} />;
-                })()}
+              })()}
             </div>
 
             <span className="workspace-eyebrow">
-                WORKSPACE MODULE
+              WORKSPACE MODULE
             </span>
 
             <h2>{activePage}</h2>
 
             <p>
-                This module will be implemented in the upcoming development phase.
+              This module will be implemented in the upcoming development phase.
             </p>
 
             <div className="workspace-placeholder-status">
-                <span className="workspace-status-dot" />
-                Module planned
+              <span className="workspace-status-dot" />
+              Module planned
             </div>
-            </section>
+          </section>
         )}
         </div>
       </main>
